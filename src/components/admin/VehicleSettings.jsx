@@ -98,8 +98,11 @@ export const VehicleSettings = () => {
 
   const handleLayoutChange = (lType) => {
     let cap = 10;
+    if (lType === 'innova-reborn-5') cap = 5;
     if (lType === 'innova-6') cap = 6;
     if (lType === 'innova-7') cap = 7;
+    if (lType === 'innova-zenix-6') cap = 6;
+    if (lType === 'innova-zenix-7') cap = 7;
     if (lType === 'hiace-14') cap = 14;
     if (lType === 'veloz-5') cap = 5;
     if (lType === 'elf-16') cap = 16;
@@ -187,7 +190,7 @@ export const VehicleSettings = () => {
             <tr>
               <th>Status</th>
               <th>Foto & Nama Armada</th>
-              <th>Kategori & Tipe Kursi</th>
+              <th>Kategori</th>
               <th>Kapasitas</th>
               <th>Surcharge (Biaya Ekstra)</th>
               <th>Pengemudi (Sopir)</th>
@@ -223,9 +226,6 @@ export const VehicleSettings = () => {
                   </td>
                   <td>
                     <div>{v.category}</div>
-                    <span style={{ fontSize: '0.75rem', color: 'var(--primary)', fontWeight: 700 }}>
-                      Denah: {v.seatLayoutType}
-                    </span>
                   </td>
                   <td>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
@@ -312,7 +312,7 @@ export const VehicleSettings = () => {
                 type="button"
                 onClick={() => setIsModalOpen(false)}
                 title="Tutup (Batal)"
-                style={{ background: 'rgba(255,255,255,0.2)', border: 'none', color: 'white', width: '32px', height: '32px', borderRadius: '50%', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                style={{ background: 'var(--bg-subtle)', border: 'none', color: 'var(--text-secondary)', width: '32px', height: '32px', borderRadius: '50%', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
               >
                 <X size={18} />
               </button>
@@ -488,8 +488,11 @@ export const VehicleSettings = () => {
                     onChange={(e) => handleLayoutChange(e.target.value)}
                   >
                     <option value="hiace-10">Toyota HiAce Premio (10 Kursi Penumpang)</option>
+                    <option value="innova-reborn-5">Toyota Innova Reborn (5 Kursi)</option>
                     <option value="innova-6">Toyota Innova Reborn Luxury (6 Kursi Captain Seat)</option>
                     <option value="innova-7">Toyota Innova Reborn Standard (7 Kursi)</option>
+                    <option value="innova-zenix-6">Toyota Innova Zenix Captain Seat (6 Kursi)</option>
+                    <option value="innova-zenix-7">Toyota Innova Zenix Standard (7 Kursi)</option>
                     <option value="hiace-14">Toyota HiAce Commuter (14 Kursi Penumpang)</option>
                     <option value="veloz-5">Toyota All New Veloz / Avanza (5 Kursi)</option>
                     <option value="staria-7">Hyundai Staria VIP Lounge (7 Kursi)</option>

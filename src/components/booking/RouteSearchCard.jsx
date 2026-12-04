@@ -1,13 +1,12 @@
 import React from 'react';
-import { MapPin, Calendar, Clock, Users, ArrowLeftRight, Search } from 'lucide-react';
+import { ArrowLeftRight, Search } from 'lucide-react';
 import { useTravel } from '../../context/TravelContext';
 
 export const RouteSearchCard = ({ searchParams, setSearchParams, onSearch }) => {
   const { routes, schedules } = useTravel();
 
-  // Extract unique origins and destinations
-  const origins = Array.from(new Set(routes.filter(r => r.active).map(r => r.origin)));
-  const destinations = Array.from(new Set(routes.filter(r => r.active).map(r => r.destination)));
+  const origins = Array.from(new Set(routes.filter(r => r.active !== false).map(r => r.origin)));
+  const destinations = Array.from(new Set(routes.filter(r => r.active !== false).map(r => r.destination)));
 
   const handleSwap = () => {
     setSearchParams(prev => ({
@@ -29,12 +28,8 @@ export const RouteSearchCard = ({ searchParams, setSearchParams, onSearch }) => 
   return (
     <div className="search-box-card">
       <form onSubmit={handleSubmit} className="search-form-grid">
-        {/* Origin */}
         <div className="form-group">
-          <label>
-            <MapPin size={16} />
-            <span>Kota / Titik Asal</span>
-          </label>
+          <label>Asal</label>
           <select
             className="form-select"
             value={searchParams.origin}
@@ -42,7 +37,7 @@ export const RouteSearchCard = ({ searchParams, setSearchParams, onSearch }) => 
             required
           >
             {origins.length === 0 ? (
-              <option value="">Belum ada rute tersedia</option>
+              <option value="">Belum ada rute</option>
             ) : (
               origins.map(origin => (
                 <option key={origin} value={origin}>{origin}</option>
@@ -51,25 +46,20 @@ export const RouteSearchCard = ({ searchParams, setSearchParams, onSearch }) => 
           </select>
         </div>
 
-        {/* Swap Button */}
-        <div style={{ display: 'flex', justifyContent: 'center' }}>
+        <div className="btn-swap-wrap" style={{ display: 'flex', justifyContent: 'center' }}>
           <button
             type="button"
             className="btn-swap-route"
             onClick={handleSwap}
-            title="Tukar Asal dan Tujuan"
-            aria-label="Tukar Asal dan Tujuan"
+            title="Tukar asal dan tujuan"
+            aria-label="Tukar asal dan tujuan"
           >
-            <ArrowLeftRight size={18} />
+            <ArrowLeftRight size={16} />
           </button>
         </div>
 
-        {/* Destination */}
         <div className="form-group">
-          <label>
-            <MapPin size={16} />
-            <span>Kota / Titik Tujuan</span>
-          </label>
+          <label>Tujuan</label>
           <select
             className="form-select"
             value={searchParams.destination}
@@ -77,7 +67,7 @@ export const RouteSearchCard = ({ searchParams, setSearchParams, onSearch }) => 
             required
           >
             {destinations.length === 0 ? (
-              <option value="">Belum ada rute tersedia</option>
+              <option value="">Belum ada rute</option>
             ) : (
               destinations.map(dest => (
                 <option key={dest} value={dest}>{dest}</option>
@@ -86,12 +76,8 @@ export const RouteSearchCard = ({ searchParams, setSearchParams, onSearch }) => 
           </select>
         </div>
 
-        {/* Date */}
         <div className="form-group">
-          <label>
-            <Calendar size={16} />
-            <span>Tanggal Berangkat</span>
-          </label>
+          <label>Tanggal</label>
           <input
             type="date"
             className="form-control"
@@ -102,12 +88,8 @@ export const RouteSearchCard = ({ searchParams, setSearchParams, onSearch }) => 
           />
         </div>
 
-        {/* Departure Time */}
         <div className="form-group">
-          <label>
-            <Clock size={16} />
-            <span>Jam Keberangkatan</span>
-          </label>
+          <label>Jam Berangkat</label>
           <select
             className="form-select"
             value={searchParams.departureTime}
@@ -122,30 +104,25 @@ export const RouteSearchCard = ({ searchParams, setSearchParams, onSearch }) => 
           </select>
         </div>
 
-        {/* Passenger Count */}
         <div className="form-group">
-          <label>
-            <Users size={16} />
-            <span>Jumlah Kursi</span>
-          </label>
+          <label>Penumpang</label>
           <select
             className="form-select"
             value={searchParams.passengers}
             onChange={(e) => handleChange('passengers', Number(e.target.value))}
           >
-            <option value={1}>1 Orang Penumpang</option>
-            <option value={2}>2 Orang Penumpang</option>
-            <option value={3}>3 Orang Penumpang</option>
-            <option value={4}>4 Orang Penumpang</option>
-            <option value={5}>5 Orang Penumpang</option>
-            <option value={6}>6 Orang (Rombongan)</option>
+            <option value={1}>1 Penumpang</option>
+            <option value={2}>2 Penumpang</option>
+            <option value={3}>3 Penumpang</option>
+            <option value={4}>4 Penumpang</option>
+            <option value={5}>5 Penumpang</option>
+            <option value={6}>6 Penumpang</option>
           </select>
         </div>
 
-        {/* Search Action */}
         <button type="submit" className="btn-search-tickets">
-          <Search size={18} />
-          <span>Cari Armada</span>
+          <Search size={16} />
+          <span>Cari</span>
         </button>
       </form>
     </div>

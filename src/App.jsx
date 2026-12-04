@@ -12,9 +12,6 @@ import {
   VehicleCard 
 } from './components/booking/VehicleCard';
 import { 
-  InteractiveSeatMap 
-} from './components/booking/InteractiveSeatMap';
-import { 
   PassengerForm 
 } from './components/booking/PassengerForm';
 import { 
@@ -55,7 +52,7 @@ import {
 } from 'lucide-react';
 
 function TravelApp() {
-  const { routes, vehicles, schedules, settings, getOccupiedSeats, formatRupiah } = useTravel();
+  const { routes, vehicles, schedules, settings, bookings, formatRupiah } = useTravel();
   const { currentUser, isSopir, isAdmin } = useAuth();
 
   const [currentTab, setCurrentTab] = useState('booking'); // 'booking' | 'check-ticket'
@@ -113,8 +110,6 @@ function TravelApp() {
       destination: r.destination
     }));
     setSelectedVehicle(null);
-    setSelectedSeats([]);
-    setShowPassengerForm(false);
     setCurrentTab('booking');
     setIsAdminMode(false);
     setIsDriverPortal(false);
@@ -122,11 +117,8 @@ function TravelApp() {
   };
 
   const [selectedVehicle, setSelectedVehicle] = useState(null);
-  const [selectedSeats, setSelectedSeats] = useState([]);
-  const [showPassengerForm, setShowPassengerForm] = useState(false);
   const [activeTicketModal, setActiveTicketModal] = useState(null);
 
-  const seatSectionRef = useRef(null);
   const passengerSectionRef = useRef(null);
 
   // Guard against accidental back swipe / browser closure on mobile devices
@@ -145,14 +137,8 @@ function TravelApp() {
         window.history.pushState({ app: 'violet_travel' }, '');
         return;
       }
-      if (showPassengerForm) {
-        setShowPassengerForm(false);
-        window.history.pushState({ app: 'violet_travel' }, '');
-        return;
-      }
       if (selectedVehicle) {
         setSelectedVehicle(null);
-        setSelectedSeats([]);
         window.history.pushState({ app: 'violet_travel' }, '');
         return;
       }
@@ -175,25 +161,16 @@ function TravelApp() {
 
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, [activeTicketModal, isLoginModalOpen, showPassengerForm, selectedVehicle, isAdminMode, isDriverPortal, currentTab]);
+  }, [activeTicketModal, isLoginModalOpen, selectedVehicle, isAdminMode, isDriverPortal, currentTab]);
 
-  // Find matching route
-  const activeRoute = routes.find(
-    r => r.active && r.origin === searchParams.origin && r.destination === searchParams.destination
-  ) || routes.find(r => r.active) || routes[0];
+  // Find matching route (consistent with activeRoutesList filter)
+  const activeRoute = activeRoutesList.find(
+    r => r.origin === searchParams.origin && r.destination === searchParams.destination
+  ) || activeRoutesList[0] || routes[0];
 
-  // Auto-scroll when selecting a vehicle
+  // Auto-scroll directly to passenger form when selecting a vehicle
   const handleSelectVehicle = (vehicle) => {
     setSelectedVehicle(vehicle);
-    setSelectedSeats([]);
-    setShowPassengerForm(false);
-    setTimeout(() => {
-      seatSectionRef.current?.scrollIntoView({ behavior: 'smooth' });
-    }, 100);
-  };
-
-  const handleProceedToPassenger = () => {
-    setShowPassengerForm(true);
     setTimeout(() => {
       passengerSectionRef.current?.scrollIntoView({ behavior: 'smooth' });
     }, 100);
@@ -203,8 +180,6 @@ function TravelApp() {
     const resolvedBooking = (createdBooking instanceof Promise) ? await createdBooking : createdBooking;
     setActiveTicketModal(resolvedBooking);
     setSelectedVehicle(null);
-    setSelectedSeats([]);
-    setShowPassengerForm(false);
   };
 
   return (
@@ -246,8 +221,6 @@ function TravelApp() {
               setSearchParams={setSearchParams}
               onSearch={() => {
                 setSelectedVehicle(null);
-                setSelectedSeats([]);
-                setShowPassengerForm(false);
               }}
             />
 
@@ -255,18 +228,18 @@ function TravelApp() {
             <section className="booking-section">
               <div className="section-title-wrap">
                 <div>
-                  <h2 className="section-title">Pilihan Armada & Jadwal Perjalanan</h2>
+                  <h2 className="section-title">Pilihan Armada</h2>
                   <p className="section-subtitle">
-                    Foto armada asli yang akan Anda naiki. Klik pada foto untuk memperbesar atau klik "Pilih Kursi" untuk reservasi nomor kursi.
+                    Pilih armada yang tersedia untuk rute dan jadwal Anda.
                   </p>
                 </div>
 
                 <div className="active-route-pill">
-                  <MapPin size={18} />
+                  <MapPin size={15} color="var(--primary)" />
                   <span>{searchParams.origin}</span>
-                  <span>➜</span>
+                  <span>→</span>
                   <span>{searchParams.destination}</span>
-                  <span style={{ fontSize: '0.8rem', opacity: 0.85 }}>({searchParams.departureTime})</span>
+                  <span style={{ color: 'var(--text-muted)', fontWeight: 500 }}>· {searchParams.departureTime}</span>
                 </div>
               </div>
 
@@ -278,8 +251,16 @@ function TravelApp() {
                   </div>
                 ) : (
                   activeVehiclesList.map((vehicle) => {
-                    const occupied = getOccupiedSeats(vehicle.id, searchParams.travelDate, searchParams.departureTime);
-                    const availableCount = Math.max(0, vehicle.capacity - occupied.length);
+                    const bookedCount = bookings
+                      .filter(
+                        b =>
+                          b.vehicleId === vehicle.id &&
+                          b.travelDate === searchParams.travelDate &&
+                          b.departureTime === searchParams.departureTime &&
+                          b.bookingStatus !== 'Dibatalkan'
+                      )
+                      .reduce((sum, b) => sum + (b.selectedSeats?.length || Number(b.passengerCount) || 1), 0);
+                    const availableCount = Math.max(0, vehicle.capacity - bookedCount);
                     const isSelected = selectedVehicle?.id === vehicle.id;
 
                     return (
@@ -297,27 +278,13 @@ function TravelApp() {
                 )}
               </div>
 
-              {/* Interactive Seat Selection Section */}
-              {selectedVehicle && (
-                <div ref={seatSectionRef}>
-                  <InteractiveSeatMap
-                    vehicle={selectedVehicle}
-                    searchParams={searchParams}
-                    selectedSeats={selectedSeats}
-                    setSelectedSeats={setSelectedSeats}
-                    onProceedToPassenger={handleProceedToPassenger}
-                  />
-                </div>
-              )}
-
               {/* Passenger Checkout & Payment Form */}
-              {selectedVehicle && showPassengerForm && selectedSeats.length > 0 && (
+              {selectedVehicle && (
                 <div ref={passengerSectionRef}>
                   <PassengerForm
                     vehicle={selectedVehicle}
                     activeRoute={activeRoute}
                     searchParams={searchParams}
-                    selectedSeats={selectedSeats}
                     onBookingSuccess={handleBookingSuccess}
                   />
                 </div>
@@ -355,35 +322,32 @@ function TravelApp() {
         <div className="container">
           <div className="footer-grid">
             <div className="footer-brand">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', color: 'white', marginBottom: '0.75rem' }}>
-                <img 
-                  src="/logo.png" 
-                  alt="Violet Transport" 
-                  style={{ 
-                    width: '46px', 
-                    height: '46px', 
-                    borderRadius: '50%', 
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '0.65rem' }}>
+                <img
+                  src="/logo.png"
+                  alt="Violet Transport"
+                  style={{
+                    width: '36px',
+                    height: '36px',
+                    borderRadius: '50%',
                     objectFit: 'cover',
-                    background: 'white',
-                    padding: '2px',
-                    boxShadow: '0 4px 12px rgba(0,0,0,0.25)' 
-                  }} 
+                    border: '1px solid var(--border)'
+                  }}
                 />
-                <div>
-                  <h4 style={{ margin: 0, fontSize: '1.2rem', fontWeight: 800 }}>
-                    {settings.companyName || 'Violet Transport'}
-                  </h4>
-                  <span style={{ fontSize: '0.72rem', color: '#fbbf24', fontWeight: 600, letterSpacing: '0.04em', textTransform: 'uppercase' }}>
-                    {settings.tagline || 'Your Trusted Travel Partner'}
-                  </span>
-                </div>
+                <h4 style={{ margin: 0 }}>
+                  {settings.companyName || 'Violet Transport'}
+                </h4>
               </div>
-              <p style={{ fontSize: '0.9rem', lineHeight: '1.6' }}>
-                {settings.tagline || 'Perjalanan Eksekutif Aman, Nyaman, & Tepat Waktu'}. Layanan travel antar-kota terpercaya dengan armada eksekutif, door-to-door shuttle, dan sistem reservasi kursi online termudah.
+              <p style={{ fontSize: '0.85rem', lineHeight: '1.6', maxWidth: '300px' }}>
+                Layanan travel antar kota dengan sistem pemesanan kursi online dan penjemputan langsung.
               </p>
-              <div style={{ marginTop: '1rem', fontSize: '0.85rem', color: '#cbd5e1' }}>
-                <p>📍 {settings.address || 'Jl. Cinta Gg Damai'}</p>
-                <p>📞 Layanan 24 Jam: {settings.csPhone || '082158097766'}</p>
+              <div style={{ marginTop: '0.85rem', fontSize: '0.83rem', display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                  <MapPin size={14} /> {settings.address || 'Jl. Cinta Gg Damai'}
+                </span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                  <Phone size={14} /> {settings.csPhone || '082158097766'}
+                </span>
               </div>
             </div>
 
@@ -391,32 +355,17 @@ function TravelApp() {
               <h5>Rute Populer</h5>
               <ul>
                 {activeRoutesList.length === 0 ? (
-                  <li style={{ color: '#94a3b8' }}>Belum ada rute aktif</li>
+                  <li>Belum ada rute aktif</li>
                 ) : (
-                  activeRoutesList.slice(0, 8).map((r) => (
-                    <li 
+                  activeRoutesList.slice(0, 6).map((r) => (
+                    <li
                       key={r.id}
                       onClick={() => handleSelectRouteFromFooter(r)}
-                      style={{ 
-                        cursor: 'pointer', 
-                        transition: 'all 0.2s', 
-                        display: 'flex', 
-                        alignItems: 'center', 
-                        gap: '6px',
-                        padding: '2px 0'
-                      }}
-                      title={`Klik untuk mencari rute ${r.origin} ➜ ${r.destination}`}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.color = '#fbbf24';
-                        e.currentTarget.style.transform = 'translateX(4px)';
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.color = '';
-                        e.currentTarget.style.transform = 'translateX(0)';
-                      }}
+                      className="footer-route-link"
+                      title={`Cari rute ${r.origin} ke ${r.destination}`}
                     >
                       <span>{r.origin}</span>
-                      <span style={{ color: '#c084fc', fontSize: '0.85rem' }}>➜</span>
+                      <span>→</span>
                       <span>{r.destination}</span>
                     </li>
                   ))
@@ -425,41 +374,31 @@ function TravelApp() {
             </div>
 
             <div className="footer-col">
-              <h5>Pilihan Armada</h5>
+              <h5>Armada</h5>
               <ul>
                 {activeVehiclesList.length === 0 ? (
-                  <li style={{ color: '#94a3b8' }}>Belum ada armada aktif</li>
+                  <li>Belum ada armada aktif</li>
                 ) : (
-                  activeVehiclesList.slice(0, 8).map((v) => (
-                    <li 
-                      key={v.id} 
-                      style={{ 
-                        display: 'flex', 
-                        alignItems: 'center', 
-                        gap: '8px',
-                        padding: '3px 0'
-                      }}
-                    >
-                      <span style={{ fontWeight: 500 }}>{v.name}</span>
-                    </li>
+                  activeVehiclesList.slice(0, 6).map((v) => (
+                    <li key={v.id}>{v.name}</li>
                   ))
                 )}
               </ul>
             </div>
 
             <div className="footer-col">
-              <h5>Bantuan & Informasi</h5>
+              <h5>Bantuan</h5>
               <ul>
                 <li>Syarat & Ketentuan</li>
                 <li>Kebijakan Privasi</li>
-                <li>Cara Pembayaran QRIS / Bank</li>
-                <li>Hubungi WhatsApp CS: {settings.csWhatsApp}</li>
+                <li>Cara Pembayaran</li>
+                <li>WhatsApp CS: {settings.csWhatsApp}</li>
               </ul>
             </div>
           </div>
 
           <div className="footer-bottom">
-            <p>&copy; {new Date().getFullYear()} {settings.legalName}. Hak Cipta Dilindungi Undang-Undang.</p>
+            <p>&copy; {new Date().getFullYear()} {settings.legalName || settings.companyName || 'Violet Transport'}. Seluruh hak cipta dilindungi.</p>
           </div>
         </div>
       </footer>

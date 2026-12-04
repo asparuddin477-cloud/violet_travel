@@ -1,18 +1,12 @@
-import React, { useState } from 'react';
-import { 
-  DollarSign, 
-  Tag, 
-  Plus, 
-  Trash2, 
-  Percent, 
-  Check, 
-  Car, 
-  Save 
+import React, { useState, useEffect } from 'react';
+import {
+  Check,
+  Save
 } from 'lucide-react';
 import { useTravel } from '../../context/TravelContext';
 
 export const PriceSettings = () => {
-  const { routes, vehicles, updateRoute, updateVehicle, settings, setSettings, formatRupiah } = useTravel();
+  const { routes, vehicles, updateRoute, updateVehicle, formatRupiah } = useTravel();
 
   const [routePrices, setRoutePrices] = useState(() => {
     const initial = {};
@@ -26,59 +20,50 @@ export const PriceSettings = () => {
     return initial;
   });
 
-  const [newPromo, setNewPromo] = useState({
-    code: '',
-    discountPercent: 10,
-    maxDiscount: 20000,
-    description: ''
-  });
-
   const [saveSuccessMsg, setSaveSuccessMsg] = useState('');
 
+  // Keep local inputs synchronized when routes/vehicles load or change from Firestore
+  useEffect(() => {
+    setRoutePrices(prev => {
+      const next = {};
+      routes.forEach(r => {
+        next[r.id] = prev[r.id] !== undefined ? prev[r.id] : Number(r.basePrice) || 0;
+      });
+      return next;
+    });
+  }, [routes]);
+
+  useEffect(() => {
+    setVehicleFees(prev => {
+      const next = {};
+      vehicles.forEach(v => {
+        next[v.id] = prev[v.id] !== undefined ? prev[v.id] : Number(v.extraFee) || 0;
+      });
+      return next;
+    });
+  }, [vehicles]);
+
   const handleRoutePriceChange = (routeId, newPrice) => {
-    setRoutePrices(prev => ({ ...prev, [routeId]: Number(newPrice) }));
+    setRoutePrices(prev => ({ ...prev, [routeId]: Number(newPrice) || 0 }));
   };
 
   const handleVehicleFeeChange = (vehicleId, newFee) => {
-    setVehicleFees(prev => ({ ...prev, [vehicleId]: Number(newFee) }));
+    setVehicleFees(prev => ({ ...prev, [vehicleId]: Number(newFee) || 0 }));
   };
 
-  const handleSaveAllPrices = () => {
-    // Update routes
-    Object.keys(routePrices).forEach(id => {
-      updateRoute(id, { basePrice: Number(routePrices[id]) });
-    });
+  const handleSaveAllPrices = async () => {
+    const routeUpdates = routes.map(r =>
+      updateRoute(r.id, { basePrice: Number(routePrices[r.id] ?? r.basePrice) || 0 })
+    );
 
-    // Update vehicles extra fee
-    Object.keys(vehicleFees).forEach(id => {
-      updateVehicle(id, { extraFee: Number(vehicleFees[id]) });
-    });
+    const vehicleUpdates = vehicles.map(v =>
+      updateVehicle(v.id, { extraFee: Number(vehicleFees[v.id] ?? v.extraFee) || 0 })
+    );
+
+    await Promise.all([...routeUpdates, ...vehicleUpdates]);
 
     setSaveSuccessMsg('Seluruh penyesuaian tarif tiket berhasil disimpan!');
     setTimeout(() => setSaveSuccessMsg(''), 3000);
-  };
-
-  const handleAddPromo = (e) => {
-    e.preventDefault();
-    if (!newPromo.code.trim()) return;
-
-    const updatedPromos = [
-      ...(settings.promoCodes || []),
-      {
-        code: newPromo.code.trim().toUpperCase(),
-        discountPercent: Number(newPromo.discountPercent),
-        maxDiscount: Number(newPromo.maxDiscount),
-        description: newPromo.description || `Diskon ${newPromo.discountPercent}%`
-      }
-    ];
-
-    setSettings({ ...settings, promoCodes: updatedPromos });
-    setNewPromo({ code: '', discountPercent: 10, maxDiscount: 20000, description: '' });
-  };
-
-  const handleDeletePromo = (codeToDelete) => {
-    const updatedPromos = settings.promoCodes.filter(p => p.code !== codeToDelete);
-    setSettings({ ...settings, promoCodes: updatedPromos });
   };
 
   return (
@@ -225,116 +210,6 @@ export const PriceSettings = () => {
             <span>Simpan Perubahan Biaya Kelas</span>
           </button>
         </div>
-      </div>
-
-      {/* Promo & Discount Management */}
-      <div className="admin-card">
-        <div className="admin-card-header">
-          <div>
-            <h3 style={{ fontSize: '1.3rem', color: 'var(--text-primary)' }}>
-              Manajemen Kode Promo & Diskon
-            </h3>
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem' }}>
-              Atur kode diskon promo yang dapat dimasukkan penumpang saat memesan tiket.
-            </p>
-          </div>
-        </div>
-
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '1rem', marginBottom: '1.5rem' }}>
-          {settings.promoCodes?.map((promo) => (
-            <div
-              key={promo.code}
-              style={{
-                background: '#faf5ff',
-                border: '1.5px dashed var(--border-focus)',
-                borderRadius: 'var(--radius-md)',
-                padding: '1rem',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center'
-              }}
-            >
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <Tag size={16} color="var(--primary)" />
-                  <strong style={{ fontSize: '1.1rem', color: 'var(--primary)', letterSpacing: '0.5px' }}>
-                    {promo.code}
-                  </strong>
-                  <span style={{ background: 'var(--primary)', color: 'white', fontSize: '0.7rem', padding: '1px 6px', borderRadius: '4px', fontWeight: 800 }}>
-                    {promo.discountPercent}% OFF
-                  </span>
-                </div>
-                <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '4px' }}>
-                  {promo.description} • Maks. {formatRupiah(promo.maxDiscount)}
-                </p>
-              </div>
-
-              <button
-                className="btn-table-icon delete"
-                onClick={() => handleDeletePromo(promo.code)}
-                title="Hapus Promo"
-              >
-                <Trash2 size={16} />
-              </button>
-            </div>
-          ))}
-        </div>
-
-        {/* Add Promo Form */}
-        <form onSubmit={handleAddPromo} style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1.5fr auto', gap: '0.75rem', alignItems: 'flex-end', background: '#f8fafc', padding: '1.25rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border)' }}>
-          <div className="form-group">
-            <label>Kode Promo</label>
-            <input
-              type="text"
-              className="form-control"
-              placeholder="Contoh: MERDEKA20"
-              style={{ textTransform: 'uppercase' }}
-              value={newPromo.code}
-              onChange={(e) => setNewPromo({ ...newPromo, code: e.target.value })}
-              required
-            />
-          </div>
-
-          <div className="form-group">
-            <label>Diskon (%)</label>
-            <input
-              type="number"
-              className="form-control"
-              min="1"
-              max="90"
-              value={newPromo.discountPercent}
-              onChange={(e) => setNewPromo({ ...newPromo, discountPercent: e.target.value })}
-              required
-            />
-          </div>
-
-          <div className="form-group">
-            <label>Maks. Potongan (Rp)</label>
-            <input
-              type="number"
-              className="form-control"
-              value={newPromo.maxDiscount}
-              onChange={(e) => setNewPromo({ ...newPromo, maxDiscount: e.target.value })}
-              required
-            />
-          </div>
-
-          <div className="form-group">
-            <label>Keterangan Promo</label>
-            <input
-              type="text"
-              className="form-control"
-              placeholder="Contoh: Diskon Liburan"
-              value={newPromo.description}
-              onChange={(e) => setNewPromo({ ...newPromo, description: e.target.value })}
-            />
-          </div>
-
-          <button type="submit" className="btn-add-entity" style={{ height: '44px' }}>
-            <Plus size={16} />
-            <span>Tambah</span>
-          </button>
-        </form>
       </div>
     </div>
   );

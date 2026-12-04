@@ -1,22 +1,11 @@
-import React from 'react';
-import { 
-  CheckCircle2, 
-  Printer, 
-  Share2, 
-  X, 
-  MapPin, 
-  Clock, 
-  User, 
-  Phone, 
-  Car, 
-  Armchair, 
-  QrCode,
-  ShieldCheck
-} from 'lucide-react';
+import React, { useState } from 'react';
+import { Printer, Share2, X, QrCode, Check } from 'lucide-react';
 import { useTravel } from '../../context/TravelContext';
+import { sendBookingViaWhatsAppAPI, buildWhatsAppDirectUrl } from '../../services/whatsapp';
 
 export const ETicketModal = ({ booking, onClose }) => {
   const { formatRupiah, settings } = useTravel();
+  const [waState, setWaState] = useState(booking?.waSent ? 'sent' : 'idle'); // 'idle' | 'sending' | 'sent'
 
   if (!booking) return null;
 
@@ -24,196 +13,182 @@ export const ETicketModal = ({ booking, onClose }) => {
     window.print();
   };
 
-  const handleShareWhatsApp = () => {
-    const text = `Halo, saya telah memesan tiket Violet Transport!\n` +
-      `*Kode Booking:* ${booking.bookingCode}\n` +
-      `*Rute:* ${booking.routeName}\n` +
-      `*Tanggal:* ${booking.travelDate} (${booking.departureTime})\n` +
-      `*Armada:* ${booking.vehicleName}\n` +
-      `*Kursi:* ${booking.selectedSeats?.join(', ')}\n` +
-      `*Nama Penumpang:* ${booking.passengerName}\n` +
-      `*Layanan Jemput:* ${booking.pickupType || 'Door to Door'}\n` +
-      `*Titik Jemput:* ${booking.pickupAddress}\n` +
-      `*Titik Tujuan:* ${booking.dropoffAddress}\n` +
-      `*Total Bayar:* ${formatRupiah(booking.totalPrice)}\n` +
-      `*Status:* ${booking.bookingStatus} (${booking.paymentStatus})`;
-
-    const url = `https://wa.me/?text=${encodeURIComponent(text)}`;
-    window.open(url, '_blank');
+  const handleShareWhatsApp = async () => {
+    setWaState('sending');
+    const result = await sendBookingViaWhatsAppAPI(booking, settings.companyName);
+    if (result.success) {
+      setWaState('sent');
+      return;
+    }
+    // Fallback to direct wa.me/6282158097766 if Fonnte API is not yet configured
+    setWaState('idle');
+    window.location.href = buildWhatsAppDirectUrl(booking, settings.companyName, formatRupiah);
   };
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="ticket-modal-card" onClick={(e) => e.stopPropagation()}>
-        {/* Ticket Header */}
+        {/* Header */}
         <div className="ticket-header">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-            <img 
-              src="/logo.png" 
-              alt="Violet Transport" 
-              style={{ 
-                width: '46px', 
-                height: '46px', 
-                borderRadius: '50%', 
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <img
+              src="/logo.png"
+              alt="Violet Transport"
+              style={{
+                width: '36px',
+                height: '36px',
+                borderRadius: '50%',
                 objectFit: 'cover',
-                background: 'white',
-                padding: '2px',
-                boxShadow: '0 4px 10px rgba(0,0,0,0.2)' 
-              }} 
+                border: '1px solid var(--border)'
+              }}
             />
             <div>
-              <span style={{ fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '1px', opacity: 0.9 }}>
-                E-Ticket Resmi • {settings.companyName || 'Violet Transport'}
+              <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', display: 'block' }}>
+                E-Ticket · {settings.companyName || 'Violet Transport'}
               </span>
-              <h3 style={{ fontSize: '1.4rem', fontWeight: 800, marginTop: '2px', lineHeight: 1.2 }}>
-                Tiket Perjalanan Terkonfirmasi
+              <h3 style={{ fontSize: '1.15rem', margin: 0 }}>
+                {booking.bookingCode}
               </h3>
             </div>
           </div>
-          <button 
+
+          <button
             onClick={onClose}
-            style={{ background: 'rgba(255,255,255,0.2)', border: 'none', color: 'white', width: '36px', height: '36px', borderRadius: '50%', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
             aria-label="Tutup"
+            style={{
+              background: 'var(--bg-subtle)',
+              border: 'none',
+              color: 'var(--text-secondary)',
+              width: '32px',
+              height: '32px',
+              borderRadius: '50%',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center'
+            }}
           >
-            <X size={20} />
+            <X size={18} />
           </button>
         </div>
 
-        {/* Perforation Effect */}
-        <div className="ticket-perforation">
-          <div className="ticket-perforation-line"></div>
-        </div>
-
-        {/* Ticket Body */}
+        {/* Body */}
         <div className="ticket-body">
-          {/* Booking Code & Status Bar */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: '#f8fafc', padding: '0.85rem 1rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'var(--bg-page)', padding: '0.75rem 1rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--border)' }}>
             <div>
-              <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>
-                Kode Booking
-              </span>
-              <h2 style={{ fontSize: '1.5rem', color: 'var(--primary)', letterSpacing: '1px' }}>
-                {booking.bookingCode}
-              </h2>
+              <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', display: 'block' }}>Status Pemesanan</span>
+              <span className="badge-status active" style={{ marginTop: '3px' }}>{booking.bookingStatus}</span>
             </div>
             <div style={{ textAlign: 'right' }}>
-              <span className="badge-status active">
-                <ShieldCheck size={14} />
-                {booking.bookingStatus}
-              </span>
-              <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: '4px' }}>
-                Pembayaran: <strong>{booking.paymentStatus}</strong>
-              </div>
+              <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', display: 'block' }}>Pembayaran</span>
+              <strong style={{ fontSize: '0.88rem' }}>{booking.paymentStatus}</strong>
             </div>
           </div>
 
-          {/* Travel Information Grid */}
           <div className="ticket-grid">
             <div className="ticket-field">
-              <label>Rute Perjalanan</label>
-              <p style={{ color: 'var(--primary)', fontSize: '0.95rem' }}>{booking.routeName}</p>
+              <label>Rute</label>
+              <p>{booking.routeName}</p>
             </div>
 
             <div className="ticket-field">
-              <label>Tanggal & Jam</label>
-              <p>{booking.travelDate} • {booking.departureTime}</p>
+              <label>Jadwal</label>
+              <p>{booking.travelDate} · {booking.departureTime}</p>
             </div>
 
             <div className="ticket-field">
-              <label>Nama Penumpang</label>
+              <label>Penumpang</label>
               <p>{booking.passengerName}</p>
               <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{booking.passengerPhone}</span>
             </div>
 
             <div className="ticket-field">
-              <label>Nomor Kursi Dipilih</label>
-              <div className="ticket-seats-badge">
-                {booking.selectedSeats?.map(seat => (
-                  <span key={seat} className="seat-chip">{seat}</span>
-                ))}
-              </div>
+              <label>Jumlah Penumpang</label>
+              <p>{booking.passengerCount || booking.selectedSeats?.length || 1} orang</p>
             </div>
 
             <div className="ticket-field">
-              <label>Armada Kendaraan</label>
+              <label>Armada</label>
               <p>{booking.vehicleName}</p>
             </div>
 
             <div className="ticket-field">
-              <label>Pengemudi Bertugas</label>
+              <label>Pengemudi</label>
               <p>Pak {booking.driverName}</p>
-              <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Kontak: {booking.driverPhone}</span>
+              <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{booking.driverPhone}</span>
             </div>
           </div>
 
           {/* Addresses */}
-          <div style={{ background: '#faf5ff', border: '1px solid #ede9fe', borderRadius: 'var(--radius-md)', padding: '0.85rem' }}>
-            <div style={{ display: 'flex', gap: '8px', marginBottom: '8px' }}>
-              <MapPin size={18} color="var(--primary)" style={{ flexShrink: 0, marginTop: '2px' }} />
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '2px' }}>
-                  <strong style={{ fontSize: '0.8rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Titik Jemput:</strong>
-                  {booking.pickupType && (
-                    <span style={{ fontSize: '0.72rem', background: '#ede9fe', color: '#6d28d9', padding: '1px 6px', borderRadius: '4px', fontWeight: 700 }}>
-                      {booking.pickupType}
-                    </span>
-                  )}
-                </div>
-                <p style={{ fontSize: '0.9rem', color: 'var(--text-primary)', margin: 0 }}>{booking.pickupAddress}</p>
-              </div>
+          <div style={{ background: 'var(--bg-page)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', padding: '0.85rem 1rem', display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+            <div>
+              <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase' }}>
+                Titik Jemput {booking.pickupType ? `(${booking.pickupType})` : ''}
+              </span>
+              <p style={{ fontSize: '0.88rem', color: 'var(--text-primary)', marginTop: '2px' }}>{booking.pickupAddress}</p>
             </div>
 
-            <div style={{ display: 'flex', gap: '8px' }}>
-              <MapPin size={18} color="var(--secondary)" style={{ flexShrink: 0, marginTop: '2px' }} />
-              <div>
-                <strong style={{ fontSize: '0.8rem', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Titik Tujuan (Drop-off):</strong>
-                <p style={{ fontSize: '0.9rem', color: 'var(--text-primary)' }}>{booking.dropoffAddress}</p>
-              </div>
+            <div style={{ borderTop: '1px solid var(--border)', paddingTop: '0.6rem' }}>
+              <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase' }}>
+                Titik Tujuan
+              </span>
+              <p style={{ fontSize: '0.88rem', color: 'var(--text-primary)', marginTop: '2px' }}>{booking.dropoffAddress}</p>
             </div>
           </div>
 
-          {/* Total Price & Mock QR */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px dashed var(--border)', paddingTop: '1rem' }}>
+          {/* Total & QR */}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderTop: '1px solid var(--border)', paddingTop: '1rem' }}>
             <div>
-              <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>Total Pembayaran ({booking.selectedSeats?.length} Kursi)</span>
-              <h3 style={{ fontSize: '1.4rem', color: 'var(--primary)', fontWeight: 800 }}>
+              <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Total ({booking.passengerCount || booking.selectedSeats?.length || 1} penumpang)</span>
+              <h3 style={{ fontSize: '1.3rem', margin: '2px 0' }}>
                 {formatRupiah(booking.totalPrice)}
               </h3>
-              <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Metode: {booking.paymentMethod}</span>
+              <span style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>{booking.paymentMethod}</span>
             </div>
 
-            <div style={{ textAlign: 'center', background: '#f8fafc', padding: '6px', borderRadius: '8px', border: '1px solid var(--border)' }}>
-              <QrCode size={56} color="#1e293b" />
-              <span style={{ display: 'block', fontSize: '0.65rem', color: 'var(--text-muted)', marginTop: '2px' }}>SCAN BOARDING</span>
+            <div style={{ textAlign: 'center', background: 'var(--bg-page)', padding: '6px', borderRadius: '8px', border: '1px solid var(--border)' }}>
+              <QrCode size={52} color="#0f172a" />
             </div>
           </div>
+
+          {waState === 'sent' && (
+            <div style={{
+              background: 'var(--success-light)',
+              color: 'var(--success)',
+              padding: '0.6rem 0.85rem',
+              borderRadius: 'var(--radius-md)',
+              fontSize: '0.82rem',
+              fontWeight: 600,
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px'
+            }}>
+              <Check size={15} />
+              <span>Detail pesanan otomatis terkirim ke WhatsApp Admin (082158097766).</span>
+            </div>
+          )}
 
           {/* Actions */}
           <div className="ticket-actions">
-            <button 
-              type="button" 
-              className="btn-ticket-action btn-print"
-              onClick={handlePrint}
-            >
-              <Printer size={18} />
-              <span>Cetak Tiket</span>
+            <button type="button" className="btn-ticket-action btn-print" onClick={handlePrint}>
+              <Printer size={16} />
+              <span>Cetak</span>
             </button>
 
-            <button 
-              type="button" 
+            <button
+              type="button"
               className="btn-ticket-action btn-wa"
               onClick={handleShareWhatsApp}
+              disabled={waState === 'sending'}
             >
-              <Share2 size={18} />
-              <span>Kirim ke WA</span>
+              {waState === 'sent' ? <Check size={16} /> : <Share2 size={16} />}
+              <span>
+                {waState === 'sending' ? 'Mengirim...' : waState === 'sent' ? 'Terkirim WA' : 'Kirim WA'}
+              </span>
             </button>
 
-            <button 
-              type="button" 
-              className="btn-ticket-action btn-close-modal"
-              onClick={onClose}
-            >
-              <span>Selesai</span>
+            <button type="button" className="btn-ticket-action btn-close-modal" onClick={onClose}>
+              <span>Tutup</span>
             </button>
           </div>
         </div>

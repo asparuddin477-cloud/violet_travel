@@ -92,7 +92,7 @@ export const AdminDashboard = ({ onBackToCustomer, onOpenTicketModal }) => {
               onClick={() => setAdminSubTab('prices')}
             >
               <DollarSign size={17} />
-              <span>Tarif & Diskon</span>
+              <span>Tarif</span>
             </button>
 
             <button

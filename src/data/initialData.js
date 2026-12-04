@@ -226,6 +226,57 @@ export const CABIN_LAYOUTS = {
       ]
     ]
   },
+  'innova-reborn-5': {
+    title: 'Toyota Innova Reborn (5 Kursi Penumpang + 1 Driver)',
+    driverPosition: { row: 0, col: 0, label: 'Sopir' },
+    frontPassenger: { id: '1A', label: '1A', row: 0, col: 2, type: 'seat', note: 'Depan Samping Sopir', isVip: true },
+    rows: [
+      [
+        { id: '2A', label: '2A', col: 0, type: 'seat', note: 'Tengah Kiri', isVip: true },
+        { id: 'aisle-1', type: 'aisle', col: 1 },
+        { id: '2B', label: '2B', col: 2, type: 'seat', note: 'Tengah Kanan', isVip: true }
+      ],
+      [
+        { id: '3A', label: '3A', col: 0, type: 'seat', note: 'Belakang Kiri' },
+        { id: 'aisle-2', type: 'aisle', col: 1 },
+        { id: '3B', label: '3B', col: 2, type: 'seat', note: 'Belakang Kanan' }
+      ]
+    ]
+  },
+  'innova-zenix-6': {
+    title: 'Toyota Innova Zenix Captain Seat (6 Kursi Penumpang + 1 Driver)',
+    driverPosition: { row: 0, col: 0, label: 'Sopir' },
+    frontPassenger: { id: '1A', label: '1A', row: 0, col: 2, type: 'seat', note: 'Depan Samping Sopir', isVip: true },
+    rows: [
+      [
+        { id: '2A', label: '2A', col: 0, type: 'seat', note: 'Captain Seat Ottoman Kiri', isVip: true },
+        { id: 'aisle-1', type: 'aisle', col: 1 },
+        { id: '2B', label: '2B', col: 2, type: 'seat', note: 'Captain Seat Ottoman Kanan', isVip: true }
+      ],
+      [
+        { id: '3A', label: '3A', col: 0, type: 'seat', note: 'Belakang Kiri' },
+        { id: '3B', label: '3B', col: 1, type: 'seat', note: 'Belakang Tengah' },
+        { id: '3C', label: '3C', col: 2, type: 'seat', note: 'Belakang Kanan' }
+      ]
+    ]
+  },
+  'innova-zenix-7': {
+    title: 'Toyota Innova Zenix Standard (7 Kursi Penumpang + 1 Driver)',
+    driverPosition: { row: 0, col: 0, label: 'Sopir' },
+    frontPassenger: { id: '1A', label: '1A', row: 0, col: 2, type: 'seat', note: 'Depan Samping Sopir', isVip: true },
+    rows: [
+      [
+        { id: '2A', label: '2A', col: 0, type: 'seat', note: 'Tengah Kiri' },
+        { id: '2B', label: '2B', col: 1, type: 'seat', note: 'Tengah Center' },
+        { id: '2C', label: '2C', col: 2, type: 'seat', note: 'Tengah Kanan' }
+      ],
+      [
+        { id: '3A', label: '3A', col: 0, type: 'seat', note: 'Belakang Kiri' },
+        { id: '3B', label: '3B', col: 1, type: 'seat', note: 'Belakang Center' },
+        { id: '3C', label: '3C', col: 2, type: 'seat', note: 'Belakang Kanan' }
+      ]
+    ]
+  },
   'innova-6': {
     title: 'Toyota Innova Reborn (6 Kursi Penumpang + 1 Driver)',
     driverPosition: { row: 0, col: 0, label: 'Sopir' },
@@ -371,8 +422,8 @@ export const INITIAL_SETTINGS = {
   heroTitle: 'Pesan Tiket Travel Cepat, Pilih Kursi Sendiri Sesuai Kenyamanan Anda',
   heroDesc: 'Layanan antar jemput door-to-door dengan armada Innova, iNNOVA. Didukung pengemudi berpengalaman, tarif transparan, dan sistem reservasi real-time.',
   logoUrl: '/logo.png',
-  csPhone: '0812-3456-7890',
-  csWhatsApp: '6281234567890',
+  csPhone: '082158097766',
+  csWhatsApp: '6282158097766',
   email: 'halo@violettransport.id',
   address: 'Jl. P. Antasari No. 88, Samarinda | Hub Bandara SAMS Balikpapan',
   bankAccounts: [

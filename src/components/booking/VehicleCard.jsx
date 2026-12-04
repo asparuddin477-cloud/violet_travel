@@ -1,115 +1,79 @@
 import React, { useState } from 'react';
-import { 
-  Users, 
-  Wifi, 
-  Wind, 
-  Zap, 
-  ShieldCheck, 
-  Star, 
-  CheckCircle2, 
-  ChevronRight,
-  Phone,
-  ZoomIn,
-  X,
-  Armchair
-} from 'lucide-react';
+import { Check, ChevronRight, X } from 'lucide-react';
 import { useTravel } from '../../context/TravelContext';
 
-export const VehicleCard = ({ 
-  vehicle, 
-  activeRoute, 
-  isSelected, 
-  onSelect, 
-  searchParams, 
-  availableSeatsCount 
+export const VehicleCard = ({
+  vehicle,
+  activeRoute,
+  isSelected,
+  onSelect,
+  searchParams,
+  availableSeatsCount
 }) => {
   const { formatRupiah } = useTravel();
   const [showPhotoModal, setShowPhotoModal] = useState(false);
 
-  const basePrice = activeRoute?.basePrice || 150000;
-  const totalPricePerSeat = basePrice + (vehicle.extraFee || 0);
+  const basePrice = Number(activeRoute?.basePrice ?? 150000);
+  const extraFee = Number(vehicle.extraFee) || 0;
+  const totalPricePerSeat = basePrice + extraFee;
 
   return (
     <>
       <div className={`vehicle-card ${isSelected ? 'selected-vehicle' : ''}`}>
-        {/* Vehicle Image with Zoom Action for Prospective Passengers */}
-        <div 
+        {/* Vehicle Photo */}
+        <div
           className="vehicle-thumb-box"
           style={{ cursor: 'pointer' }}
           onClick={() => setShowPhotoModal(true)}
-          title="Klik untuk memperbesar foto armada yang akan Anda naiki"
+          title="Klik untuk memperbesar foto"
         >
-          <img 
-            src={vehicle.imageUrl || 'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800&q=80'} 
+          <img
+            src={vehicle.imageUrl || 'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800&q=80'}
             alt={vehicle.name}
-            loading="lazy" 
+            loading="lazy"
           />
-          <div className="vehicle-cat-badge">{vehicle.category}</div>
-          
-          <div style={{
-            position: 'absolute',
-            bottom: '8px',
-            right: '8px',
-            background: 'rgba(15, 23, 42, 0.8)',
-            backdropFilter: 'blur(4px)',
-            color: 'white',
-            padding: '4px 8px',
-            borderRadius: '6px',
-            fontSize: '0.72rem',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '4px',
-            fontWeight: 600
-          }}>
-            <ZoomIn size={12} />
-            <span>Lihat Foto Mobil</span>
-          </div>
         </div>
 
-        {/* Vehicle Info & Driver */}
+        {/* Vehicle Details */}
         <div className="vehicle-details">
           <div className="vehicle-header-line">
-            <div>
-              <h3 className="vehicle-name">{vehicle.name}</h3>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '2px' }}>
-                <span style={{ fontSize: '0.78rem', color: 'var(--primary)', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '3px' }}>
-                  <Armchair size={13} />
-                  Denah: {vehicle.seatLayoutType || 'Standar'} ({vehicle.capacity} Kursi)
+            <h3 className="vehicle-name">{vehicle.name}</h3>
+            {vehicle.category && (
+              <span className="vehicle-cat-inline">{vehicle.category}</span>
+            )}
+          </div>
+
+          <div className="vehicle-meta-row">
+            <span>{vehicle.capacity} kursi</span>
+            <span>·</span>
+            <span style={{ color: availableSeatsCount > 0 ? 'var(--success)' : 'var(--danger)', fontWeight: 600 }}>
+              {availableSeatsCount > 0 ? `Tersisa ${availableSeatsCount} kursi` : 'Penuh'}
+            </span>
+          </div>
+
+          {vehicle.facilities && vehicle.facilities.length > 0 && (
+            <div className="facilities-tags">
+              {vehicle.facilities.slice(0, 5).map((facility, idx) => (
+                <span key={idx} className="facility-chip">
+                  {facility}
                 </span>
-              </div>
+              ))}
             </div>
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-            <span style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-              <Users size={16} color="var(--primary)" />
-              Kapasitas: <strong>{vehicle.capacity} Kursi</strong>
-            </span>
-            <span style={{ display: 'flex', alignItems: 'center', gap: '4px', color: availableSeatsCount > 0 ? 'var(--success)' : 'var(--danger)', fontWeight: 600 }}>
-              {availableSeatsCount > 0 ? `Tersisa ${availableSeatsCount} Kursi Kosong` : 'Penuh'}
-            </span>
-          </div>
-
-          {/* Facilities Chips */}
-          <div className="facilities-tags">
-            {vehicle.facilities?.map((facility, idx) => (
-              <span key={idx} className="facility-chip">
-                <CheckCircle2 size={12} color="var(--primary)" />
-                {facility}
-              </span>
-            ))}
-          </div>
+          )}
         </div>
 
-        {/* Pricing & Seat Selector Action */}
+        {/* Pricing & Action */}
         <div className="vehicle-pricing-action">
-          <div style={{ textAlign: 'right' }}>
-            <span className="price-label">Tarif per Penumpang</span>
-            <div className="price-value">
-              {formatRupiah(totalPricePerSeat)}
+          {totalPricePerSeat > 0 && (
+            <div style={{ textAlign: 'right' }}>
+              <div className="price-value">{formatRupiah(totalPricePerSeat)}</div>
+              <span className="price-unit">
+                {extraFee > 0
+                  ? `termasuk +${formatRupiah(extraFee)} kelas`
+                  : 'per orang'}
+              </span>
             </div>
-            <span className="price-unit">Termasuk Tol & AC</span>
-          </div>
+          )}
 
           <button
             type="button"
@@ -119,44 +83,45 @@ export const VehicleCard = ({
           >
             {isSelected ? (
               <>
-                <CheckCircle2 size={18} />
-                <span>Kursi Dipilih</span>
+                <Check size={16} />
+                <span>Dipilih</span>
               </>
             ) : (
               <>
-                <span>Pilih Kursi</span>
-                <ChevronRight size={18} />
+                <span>Pilih Armada</span>
+                <ChevronRight size={16} />
               </>
             )}
           </button>
         </div>
       </div>
 
-      {/* Enlarged Photo Preview Modal for Prospective Passengers */}
+      {/* Photo Preview Modal */}
       {showPhotoModal && (
         <div className="modal-backdrop" onClick={() => setShowPhotoModal(false)}>
-          <div 
-            className="ticket-modal-card" 
-            style={{ maxWidth: '720px', background: '#0f172a', color: 'white', overflow: 'hidden' }}
+          <div
+            className="ticket-modal-card"
+            style={{ maxWidth: '680px', overflow: 'hidden' }}
             onClick={(e) => e.stopPropagation()}
           >
-            <div style={{ position: 'relative', height: '420px', background: '#020617' }}>
-              <img 
-                src={vehicle.imageUrl} 
-                alt={vehicle.name} 
+            <div style={{ position: 'relative', height: '380px', background: '#0f172a' }}>
+              <img
+                src={vehicle.imageUrl}
+                alt={vehicle.name}
                 style={{ width: '100%', height: '100%', objectFit: 'contain' }}
               />
               <button
                 onClick={() => setShowPhotoModal(false)}
+                aria-label="Tutup"
                 style={{
                   position: 'absolute',
                   top: '12px',
                   right: '12px',
-                  background: 'rgba(0,0,0,0.6)',
+                  background: 'rgba(15, 23, 42, 0.7)',
                   border: 'none',
                   color: 'white',
-                  width: '36px',
-                  height: '36px',
+                  width: '34px',
+                  height: '34px',
                   borderRadius: '50%',
                   cursor: 'pointer',
                   display: 'flex',
@@ -164,28 +129,28 @@ export const VehicleCard = ({
                   justifyContent: 'center'
                 }}
               >
-                <X size={20} />
+                <X size={18} />
               </button>
             </div>
 
-            <div style={{ padding: '1.25rem 1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#1e293b' }}>
+            <div style={{ padding: '1rem 1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem' }}>
               <div>
-                <h3 style={{ fontSize: '1.25rem', color: 'white', margin: '0 0 2px' }}>{vehicle.name}</h3>
-                <span style={{ fontSize: '0.85rem', color: '#94a3b8' }}>
-                  Kategori: {vehicle.category} • {vehicle.capacity} Kursi Penumpang ({vehicle.seatLayoutType})
+                <h3 style={{ fontSize: '1.1rem', margin: '0 0 2px' }}>{vehicle.name}</h3>
+                <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+                  {vehicle.category} · {vehicle.capacity} kursi{totalPricePerSeat > 0 ? ` · ${formatRupiah(totalPricePerSeat)}` : ''}
                 </span>
               </div>
 
               <button
                 type="button"
                 className="btn-select-vehicle"
-                style={{ width: 'auto', padding: '0.65rem 1.25rem' }}
+                style={{ width: 'auto', padding: '0.6rem 1.15rem' }}
                 onClick={() => {
                   setShowPhotoModal(false);
                   onSelect();
                 }}
               >
-                <span>Pilih Mobil Ini</span>
+                <span>Pilih Armada</span>
                 <ChevronRight size={16} />
               </button>
             </div>
