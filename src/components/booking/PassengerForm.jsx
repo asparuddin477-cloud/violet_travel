@@ -105,7 +105,8 @@ export const PassengerForm = ({
     setIsSubmitting(false);
     onBookingSuccess({
       ...finalBooking,
-      waSent: waResult.success
+      waSent: waResult.success,
+      waError: waResult.success ? null : (waResult.error || 'Gagal mengirim otomatis ke WhatsApp admin.')
     });
   };
 

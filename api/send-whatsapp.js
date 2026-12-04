@@ -66,7 +66,24 @@ async function sendViaFonnte(token, target, message) {
   return { ok: response.ok && data?.status !== false, status: response.status, data };
 }
 
+const ALLOWED_ORIGINS = [
+  'https://violet-travel.vercel.app',
+  'http://localhost:5173',
+  'http://127.0.0.1:5173'
+];
+
 export default async function handler(req, res) {
+  const origin = req.headers.origin;
+  if (origin && ALLOWED_ORIGINS.includes(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  }
+
+  if (req.method === 'OPTIONS') {
+    return res.status(200).end();
+  }
+
   if (req.method !== 'POST') {
     return res.status(405).json({ success: false, error: 'Method not allowed' });
   }

@@ -1,11 +1,14 @@
 import React, { useState } from 'react';
-import { Printer, Share2, X, QrCode, Check } from 'lucide-react';
+import { Printer, Share2, X, QrCode, Check, AlertCircle } from 'lucide-react';
 import { useTravel } from '../../context/TravelContext';
-import { sendBookingViaWhatsAppAPI, buildWhatsAppDirectUrl } from '../../services/whatsapp';
+import { sendBookingViaWhatsAppAPI } from '../../services/whatsapp';
 
 export const ETicketModal = ({ booking, onClose }) => {
   const { formatRupiah, settings } = useTravel();
-  const [waState, setWaState] = useState(booking?.waSent ? 'sent' : 'idle'); // 'idle' | 'sending' | 'sent'
+  const [waState, setWaState] = useState(
+    booking?.waSent ? 'sent' : booking?.waError ? 'error' : 'idle'
+  ); // 'idle' | 'sending' | 'sent' | 'error'
+  const [waErrorMsg, setWaErrorMsg] = useState(booking?.waError || '');
 
   if (!booking) return null;
 
@@ -15,14 +18,14 @@ export const ETicketModal = ({ booking, onClose }) => {
 
   const handleShareWhatsApp = async () => {
     setWaState('sending');
+    setWaErrorMsg('');
     const result = await sendBookingViaWhatsAppAPI(booking, settings.companyName);
     if (result.success) {
       setWaState('sent');
-      return;
+    } else {
+      setWaState('error');
+      setWaErrorMsg(result.error || 'Gagal mengirim ke WhatsApp admin. Pastikan perangkat Fonnte terhubung.');
     }
-    // Fallback to direct wa.me/6282158097766 if Fonnte API is not yet configured
-    setWaState('idle');
-    window.location.href = buildWhatsAppDirectUrl(booking, settings.companyName, formatRupiah);
   };
 
   return (
@@ -155,7 +158,7 @@ export const ETicketModal = ({ booking, onClose }) => {
             <div style={{
               background: 'var(--success-light)',
               color: 'var(--success)',
-              padding: '0.6rem 0.85rem',
+              padding: '0.65rem 0.9rem',
               borderRadius: 'var(--radius-md)',
               fontSize: '0.82rem',
               fontWeight: 600,
@@ -164,7 +167,24 @@ export const ETicketModal = ({ booking, onClose }) => {
               gap: '6px'
             }}>
               <Check size={15} />
-              <span>Detail pesanan otomatis terkirim ke WhatsApp Admin (082158097766).</span>
+              <span>Pesanan terkirim otomatis ke WhatsApp Admin (082158097766). Silakan tunggu respon dari admin.</span>
+            </div>
+          )}
+
+          {waState === 'error' && (
+            <div style={{
+              background: 'var(--danger-light)',
+              color: 'var(--danger)',
+              padding: '0.65rem 0.9rem',
+              borderRadius: 'var(--radius-md)',
+              fontSize: '0.82rem',
+              fontWeight: 500,
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px'
+            }}>
+              <AlertCircle size={15} style={{ flexShrink: 0 }} />
+              <span>{waErrorMsg}</span>
             </div>
           )}
 
@@ -179,11 +199,17 @@ export const ETicketModal = ({ booking, onClose }) => {
               type="button"
               className="btn-ticket-action btn-wa"
               onClick={handleShareWhatsApp}
-              disabled={waState === 'sending'}
+              disabled={waState === 'sending' || waState === 'sent'}
             >
               {waState === 'sent' ? <Check size={16} /> : <Share2 size={16} />}
               <span>
-                {waState === 'sending' ? 'Mengirim...' : waState === 'sent' ? 'Terkirim WA' : 'Kirim WA'}
+                {waState === 'sending'
+                  ? 'Mengirim...'
+                  : waState === 'sent'
+                  ? 'Terkirim ke WA'
+                  : waState === 'error'
+                  ? 'Kirim Ulang WA'
+                  : 'Kirim WA'}
               </span>
             </button>
 

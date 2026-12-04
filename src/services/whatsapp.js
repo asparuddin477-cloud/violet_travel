@@ -35,8 +35,15 @@ export function buildWhatsAppDirectUrl(booking, companyName, formatRupiah) {
  * Never opens a new tab/window when Fonnte is configured.
  */
 export async function sendBookingViaWhatsAppAPI(booking, companyName) {
+  const isLocalDev =
+    typeof window !== 'undefined' &&
+    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+  const endpoint = isLocalDev
+    ? 'https://violet-travel.vercel.app/api/send-whatsapp'
+    : '/api/send-whatsapp';
+
   try {
-    const response = await fetch('/api/send-whatsapp', {
+    const response = await fetch(endpoint, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json'
@@ -50,20 +57,20 @@ export async function sendBookingViaWhatsAppAPI(booking, companyName) {
 
     const contentType = response.headers.get('content-type') || '';
     if (!contentType.includes('application/json')) {
-      return { success: false, configured: false, error: 'Endpoint API belum aktif di mode lokal.' };
+      return { success: false, configured: false, error: 'Respon server API tidak valid.' };
     }
 
     const data = await response.json();
     return {
       success: Boolean(response.ok && data?.success),
       configured: data?.configured !== false,
-      error: data?.error || null
+      error: data?.error || (response.ok ? null : 'Gagal mengirim pesan WhatsApp.')
     };
   } catch (err) {
     return {
       success: false,
       configured: false,
-      error: err?.message || 'Gagal menghubungi API WhatsApp.'
+      error: err?.message || 'Gagal menghubungi server API WhatsApp.'
     };
   }
 }
