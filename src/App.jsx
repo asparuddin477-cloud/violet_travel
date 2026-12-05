@@ -339,7 +339,7 @@ function TravelApp() {
                 </h4>
               </div>
               <p style={{ fontSize: '0.85rem', lineHeight: '1.6', maxWidth: '300px' }}>
-                Violet Transport melayani travel mobil antar kota Bontang, Samarinda, Balikpapan, Bandara, serta antar jemput wisata Pulau Beras Basah dengan penjemputan langsung.
+                Violet Transport melayani travel Bontang, transport mobil rute Balikpapan–Bontang &amp; Samarinda, serta antar jemput wisata Bontang (Beras Basah, Pulau Segajah, Tihi-Tihi, Bontang Kuala, dan Kampung Wisata).
               </p>
               <div style={{ marginTop: '0.85rem', fontSize: '0.83rem', display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
